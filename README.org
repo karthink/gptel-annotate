@@ -1,0 +1,135 @@
+#+title: gptel-annotate: view LLM responses as buffer annotations
+
+gptel-annotate is an extension for [[https://github.com/karthink/gptel][gptel]] that allows you to use LLM responses to
+annotate buffers or files with suggestions, warnings or notes.  It uses Emacs'
+built-in Flymake minor mode to display the LLM-generated diagnostics.
+
+** Why?
+
+Sometimes the best view of an LLM's response is inlined with buffer text,
+especially if its task directly relates to the buffer or file.  (Fact checking,
+code explanations, writing critiques, etc.)
+
+Alternatively, you can think of it as a bespoke Flymake backend, with custom
+instructions.
+
+** Setup
+
+Install this package manually (using =package-install-file=), or using VC (built into Emacs 30):
+
+#+begin_src emacs-lisp
+(use-package gptel-annotate
+  :vc (:url "https://github.com/karthink/gptel-annotate"
+       :rev :newest)
+  :after gptel)
+#+end_src
+
+or Straight or Elpaca:
+
+#+begin_src emacs-lisp
+;; Straight
+(use-package gptel-annotate
+  :straight (:host github :repo "karthink/gptel-annotate")
+  :after gptel)
+
+;; Elpaca
+(use-package gptel-annotate
+  :ensure (:host github :repo "karthink/gptel-annotate")
+  :after gptel)
+#+end_src
+
+** Usage
+
+There are two ways: as a gptel preset or as a command.  The former is generally
+more useful.
+
+The result is the same in either case: Flymake annotations will appear in the
+buffer(s) in question.
+
+*** Use as a gptel preset
+
+=gptel-annotate= can be used directly within any prompt by applying the
+=gptel-annotate= preset, by inserting =@gptel-annotate= followed by file or buffer
+names in the prompt.  For instance, consider this hypothetical prompt:
+
+#+begin_quote
+*prompt*: Highlight any flaws in the design and architecture of my
+work-in-progress "sidle" and "viewport" libraries, ignoring any low level
+ issues that will be caught by the byte-compiler.
+
+@gptel-annotate sidel.el "viewport.el"
+#+end_quote
+
+When typed anywhere in Emacs and sent with =gptel-send=, this request will include
+the contents of the buffers (or files) =sidle.el= and =viewport.el=,
+and the LLM's targeted responses will be displayed as flymake annotations in
+these two buffers.  (Using "quotes" around the buffer/file names is
+recommended.)
+
+You can also include the =@gptel-annotate= cookie without specifying any buffers
+or files, and the LLM will attempt to annotate the right buffer based on the
+conversation context.  This is useful if the LLM has already examined the source
+location in earlier conversation turns.  Example:
+
+#+begin_quote
+*prompt*: Provide a short summary of each link in the blog post, along with a
+readability rating out of 10.  @gptel-annotate
+#+end_quote
+
+Presumably, it is clear in this context which buffer "blog post" refers to.
+
+The LLM's response is parsed, and annotations are automatically applied to the
+relevant buffers as Flymake diagnostics.
+
+*** Use as a command
+
+In addition to the preset, you can run =M-x gptel-annotate= directly to annotate a
+file or buffer.  This command prompts for the instructions to send to the LLM
+and the target sources (files or buffers) to annotate.  By default, it annotates
+the current buffer, but with a prefix argument (=C-u=) it lets you specify
+multiple buffers and files.
+
+When used in a regular chat session you can omit the instructions to read them
+from the prompt in the chat buffer instead.
+
+(Use as a preset works better because you can invoke it in a conversation with a
+lot of context.  Calling as a command makes it a blind/oneshot task.)
+
+*** Text replacements
+
+If the LLM has suggested text replacements, you can
+inspect them with =gptel-annotate-inspect= and accept them with
+=gptel-annotate-accept= (~C-c C-i~, ~C-c C-a~ respectively when on the Flymake
+overlay).
+
+You can view all the suggestions inline at once by using a prefix argument with
+=gptel-annotate-inspect=.
+
+*** File/buffer name completion
+
+For file/buffer-name completion after typing the =@gptel-annotate= cookie, you can
+use =gptel-annotate-preset-capf=.  Use something like this in your config:
+
+#+begin_src emacs-lisp
+(defun gptel-annotate-setup ()
+  (add-hook 'completion-at-point-functions
+            #'gptel-annotate-preset-capf nil t))
+
+(add-hook 'gptel-mode-hook #'gptel-annotate-setup)
+#+end_src
+
+*** Multiple runs
+
+If you run gptel annotate several times in/on a buffer, the annotation sets from
+all runs are retained until the buffer is killed.  You can cycle between sets
+with =gptel-annotate-rotate=.
+
+** Note for Deepseek, GLM users
+
+gptel-annotate requests structured responses from LLMs.  Some LLM APIs, like
+Deepseek and GLM, do not always enforce this deterministically.  If this happens
+to you try running it without lots of tools or a custom system prompt,
+especially a long one with many instructions.
+
+gptel-annotate should always work with the major APIs (OpenAI, Anthropic,
+Gemini).
