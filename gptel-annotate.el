@@ -107,12 +107,14 @@
          :items
          ( :type object
            :properties
-           ( :file_name ( :type string
-                          :description "Name of the file or buffer to which this diagnostic applies.")
-             :start_line ( :type integer
-                           :description "Starting line number of text to which this diagnostic applies")
-             :text (:type string :description "Text to which this diagnostic applies")
-             :diagnostic (:type string :description "Short description of the diagnostic.")
+           ( :file_name
+             ( :type string
+               :description "Name of the file or buffer to which this diagnostic applies.")
+             :start_line
+             ( :type integer
+               :description "Starting line number of text to which this diagnostic applies")
+             :text (:type string :description "Buffer or file text to which this diagnostic applies")
+             :diagnostic (:type string :description "Brief diagnostic note or warning.")
              :replacement_text ( :type string
                                  :description "Exact replacement text or fix for this diagnostic.  \
 Must be left empty if no replacement is required and this is only a note.")))))))
@@ -146,9 +148,9 @@ Its main purpose is as a sink to avoid spewing text everywhere in
                         (min (point) (match-end 0)))))
       (when (length> text 80)      ;Heuristic: look for chunks and adjust bounds
         (cl-loop
-         with chunk-size = (floor (length text) 3)
-         with rem = (mod (length text) 3)
-         for idx in '(1 2)        ;We search for the second or final 1/3 of TEXT
+         with chunk-size = (floor (length text) 4)
+         with rem = (mod (length text) 4)
+         for idx in '(1 2 3)        ;We search for each quarter of TEXT
          for offset =             ;Record any whitespace offset at chunk start
          (cl-loop for i from 0
                   for pos = (+ (* idx chunk-size) i)
@@ -482,6 +484,8 @@ formatting parts of responses."
 To carry out the user's instructions, generate annotations for the %s \
 file(s) or buffer(s)%saccording to the provided JSON schema.  \
 These will be included as diagnostics (notes or linter-style suggestions) in the buffers.
+
+Respond ONLY in the provided JSON schema.
 </response_format>"
    (if gptel-annotate--sources "following" "relevant")
    (if gptel-annotate--sources
@@ -563,9 +567,9 @@ this provides completion over buffer names and file names relative to
 
 SYS is the original system prompt, to be augmented."
   (lambda ()
-    (list (concat (car (gptel--parse-directive sys 'raw))
-                  (car (gptel--parse-directive
-                        gptel-annotate-system-prompt 'raw))))))
+    (list (concat (car (gptel--parse-directive
+                        gptel-annotate-system-prompt 'raw))
+                  (car (gptel--parse-directive sys 'raw))))))
 
 (defvar gptel-annotate--preset
   (list
