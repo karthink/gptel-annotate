@@ -4,6 +4,8 @@ gptel-annotate is an extension for [[https://github.com/karthink/gptel][gptel]] 
 annotate buffers or files with suggestions, warnings or notes.  It uses Emacs'
 built-in Flymake minor mode to display the LLM-generated diagnostics.
 
+[[https://youtu.be/xHEnWvKmSKM?t=1025][YouTube demo]] of gptel-annotate.  (~4 minutes at this timestamp)
+
 ** Why?
 
 Sometimes the best view of an LLM's response is inlined with buffer text,
