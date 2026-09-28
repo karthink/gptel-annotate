@@ -298,7 +298,7 @@ REPORT-FN is the flymake callback, see `flymake-diagnostic-functions'."
   (setcar gptel-annotate--diagnostics
           (cl-delete diag (car gptel-annotate--diagnostics)
                      :test (lambda (dg stored)
-                             (equal (flymake--diag-text dg)
+                             (equal (car (flymake-diagnostic-data dg))
                                     (plist-get stored :diagnostic))))))
 
 (defun gptel-annotate--rotate-group ()
